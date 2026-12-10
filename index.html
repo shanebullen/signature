@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camp Walden Email Signature Builder</title>
+<link rel="icon" href="images/walden-w.png">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#02417D; --blue:#0095DA; --mid:#006FB7; --yellow:#FFDE30; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Nunito Sans',Arial,sans-serif; color:#202020; background:#f4f7fb; }
+  header { background:var(--navy); color:#fff; padding:22px 24px; border-bottom:6px solid var(--yellow); }
+  header h1 { margin:0; font-family:'Permanent Marker',cursive; font-weight:400; font-size:30px; letter-spacing:.5px; }
+  header p { margin:4px 0 0; opacity:.85; }
+  main { max-width:980px; margin:0 auto; padding:24px; display:grid; grid-template-columns:340px 1fr; gap:24px; }
+  @media (max-width:820px){ main{ grid-template-columns:1fr; } }
+  .card { background:#fff; border-radius:12px; padding:20px; box-shadow:0 1px 3px rgba(2,65,125,.12); }
+  h2 { margin:0 0 14px; font-size:13px; letter-spacing:1.5px; text-transform:uppercase; color:var(--blue); }
+  label { display:block; font-weight:700; font-size:13px; color:var(--navy); margin:12px 0 4px; }
+  label span { font-weight:400; color:#777; }
+  input { width:100%; padding:9px 10px; font:inherit; font-size:14px; border:1.5px solid #cfd9e6; border-radius:8px; }
+  input:focus { outline:none; border-color:var(--blue); }
+  .note { font-size:12px; color:#666; margin-top:6px; }
+  .warn { font-size:12px; color:#a15c00; background:#fff6d6; border-radius:6px; padding:6px 8px; margin-top:8px; display:none; }
+  #preview { padding:18px; border:1px dashed #cfd9e6; border-radius:8px; overflow-x:auto; background:#fff; }
+  button { background:var(--yellow); color:var(--navy); border:0; border-radius:24px; padding:12px 26px; font:20px 'Permanent Marker',cursive; cursor:pointer; margin-top:16px; }
+  button:hover { filter:brightness(.95); }
+  #copied { display:none; margin-left:10px; color:#1a7f37; font-weight:700; }
+  ol { padding-left:20px; line-height:1.6; margin:0; }
+  ol b { color:var(--navy); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Camp Walden Signature Builder</h1>
+  <p>Fill in your details, copy your signature, and paste it into Gmail.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Your details</h2>
+    <label for="name">Full name</label>
+    <input id="name" placeholder="Shane Bullen" autocomplete="name">
+    <div class="warn" id="photoWarn">We don't have a photo for this name yet. Your signature will work without one. Ask Shane to add your photo, then come back and copy again.</div>
+    <label for="title">Job title</label>
+    <input id="title" placeholder="Director of Programming & Athletics">
+    <label for="email">Email</label>
+    <input id="email" type="email" placeholder="you@campwalden-ny.com">
+    <label for="winter">Winter phone <span>(optional)</span></label>
+    <input id="winter" placeholder="(201) 750-6767">
+    <label for="summer">Summer phone <span>(optional)</span></label>
+    <input id="summer" placeholder="(518) 644-9441">
+    <p class="note">Type your name exactly as Shane has it (first and last), so your photo shows up.</p>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Preview</h2>
+      <div id="preview"></div>
+      <button id="copy">Copy My Signature &rsaquo;</button><span id="copied">Copied!</span>
+    </div>
+    <div class="card" style="margin-top:24px">
+      <h2>Add it to Gmail</h2>
+      <ol>
+        <li>Click <b>Copy My Signature</b> above.</li>
+        <li>In Gmail, click the <b>gear</b> (top right) → <b>See all settings</b>.</li>
+        <li>On the <b>General</b> tab, scroll to <b>Signature</b>. Click <b>Create new</b> and name it "Walden" (or click your old one and delete everything in the box).</li>
+        <li>Click inside the signature box and paste (<b>Cmd+V</b> on Mac, <b>Ctrl+V</b> on Windows).</li>
+        <li>Under <b>Signature defaults</b>, choose it for <b>new emails</b> and <b>replies/forwards</b>.</li>
+        <li>Scroll to the bottom and click <b>Save Changes</b>.</li>
+      </ol>
+      <p class="note">On a phone? Do this on a computer. The Gmail app has a separate, text-only mobile signature.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+// Absolute address of this site, so images in the signature work in anyone's inbox.
+const BASE = new URL('.', location.href).href;
+const IMG = f => BASE + 'images/' + f;
+
+const LINKS = {
+  instagram: 'https://www.instagram.com/camp_walden/',
+  facebook:  'https://www.facebook.com/CampWalden.NY',
+  tiktok:    'https://www.tiktok.com/@camp_walden',
+  youtube:   'https://www.youtube.com/@CampWaldenNY',
+  'walden-w':'https://www.campwalden-ny.com/',
+  video:     'https://www.campwalden-ny.com/videos/main-video/'
+};
+const ALT = { instagram:'Instagram', facebook:'Facebook', tiktok:'TikTok', youtube:'YouTube', 'walden-w':'Camp Walden website' };
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const slug = s => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const tel = s => { const d = s.replace(/\D/g,''); return d.length === 10 ? '+1' + d : (d.length === 11 && d[0]==='1' ? '+' + d : d); };
+
+let photoOK = false, photoFor = '';
+
+function checkPhoto(name) {
+  const s = slug(name);
+  if (s === photoFor) return;
+  photoFor = s; photoOK = false; render();
+  if (!s) return;
+  const img = new Image();
+  img.onload  = () => { if (photoFor === s) { photoOK = true;  render(); } };
+  img.onerror = () => { if (photoFor === s) { photoOK = false; render(); } };
+  img.src = IMG('staff/' + s + '.png') + '?v=' + Date.now();
+}
+
+function build() {
+  const name   = $('name').value.trim()   || 'Your Name';
+  const title  = $('title').value.trim()  || 'Your Title';
+  const email  = $('email').value.trim()  || 'you@campwalden-ny.com';
+  const winter = $('winter').value.trim();
+  const summer = $('summer').value.trim();
+
+  const lab = 'font-size:10px;font-weight:800;letter-spacing:1.3px;color:#0095DA;';
+  const font = "font-family:'Nunito Sans',Arial,Helvetica,sans-serif;";
+  const phoneLink = n => `<a href="tel:${tel(n)}" style="color:#202020;text-decoration:none;">${esc(n)}</a>`;
+
+  let phones = [];
+  if (winter) phones.push(`<span style="${lab}">WINTER</span>&nbsp;&nbsp;${phoneLink(winter)}`);
+  if (summer) phones.push(`<span style="${lab}">SUMMER</span>&nbsp;&nbsp;${phoneLink(summer)}`);
+
+  const photoCell = photoOK
+    ? `<td style="vertical-align:top;padding-right:18px;"><img src="${IMG('staff/' + slug(name) + '.png')}" width="106" height="106" alt="${esc(name)}" style="display:block;width:106px;height:106px;"></td>`
+    : '';
+
+  const icons = ['instagram','facebook','tiktok','youtube','walden-w'].map(k =>
+    `<td style="padding-right:6px;"><a href="${LINKS[k]}"><img src="${IMG(k + '.png')}" width="28" height="28" alt="${ALT[k]}" style="display:block;width:28px;height:28px;border:0;"></a></td>`).join('');
+
+  return `<table cellpadding="0" cellspacing="0" border="0" style="${font}border-collapse:collapse;"><tr>
+${photoCell}<td style="vertical-align:top;border-left:3px solid #FFDE30;padding-left:18px;${font}">
+<div style="font-size:19px;font-weight:800;color:#02417D;letter-spacing:.3px;line-height:24px;">${esc(name)}</div>
+<div style="font-size:13px;font-weight:700;color:#006FB7;line-height:18px;">${esc(title)}</div>
+<div style="font-size:13px;color:#02417D;line-height:18px;">Camp Walden NY</div>
+<div style="font-size:13px;color:#202020;line-height:20px;padding-top:8px;">
+<span style="${lab}">EMAIL</span>&nbsp;&nbsp;<a href="mailto:${esc(email)}" style="color:#02417D;text-decoration:none;">${esc(email)}</a>${phones.length ? '<br>' + phones.join('&nbsp;&nbsp;&nbsp;&nbsp;') : ''}
+</div>
+<div style="padding-top:12px;"><a href="${LINKS.video}"><img src="${IMG('video-button.png')}" width="224" height="39" alt="Watch Our Video" style="display:block;width:224px;height:39px;border:0;"></a></div>
+<table cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;border-collapse:collapse;"><tr>${icons}</tr></table>
+</td></tr></table>`;
+}
+
+function render() {
+  $('preview').innerHTML = build();
+  $('photoWarn').style.display = ($('name').value.trim() && !photoOK && photoFor) ? 'block' : 'none';
+}
+
+['name','title','email','winter','summer'].forEach(id => $(id).addEventListener('input', () => {
+  if (id === 'name') checkPhoto($('name').value); else render();
+}));
+
+$('copy').addEventListener('click', async () => {
+  const html = build();
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([html], {type:'text/html'}),
+      'text/plain': new Blob([$('preview').innerText], {type:'text/plain'})
+    })]);
+  } catch (e) {
+    // Fallback: select the preview and copy it
+    const r = document.createRange(); r.selectNodeContents($('preview'));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    document.execCommand('copy'); sel.removeAllRanges();
+  }
+  $('copied').style.display = 'inline';
+  setTimeout(() => $('copied').style.display = 'none', 2500);
+});
+
+render();
+</script>
+</body>
+</html>
