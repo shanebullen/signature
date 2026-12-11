@@ -60,6 +60,7 @@
       <h2>Preview</h2>
       <div id="preview"></div>
       <button id="copy">Copy My Signature &rsaquo;</button><span id="copied">Copied!</span>
+      <p class="note">Always use this button. Don't highlight the preview by hand, or the gray frame gets copied too.</p>
     </div>
     <div class="card" style="margin-top:24px">
       <h2>Add it to Gmail</h2>
@@ -165,10 +166,15 @@ $('copy').addEventListener('click', async () => {
       'text/plain': new Blob([$('preview').innerText], {type:'text/plain'})
     })]);
   } catch (e) {
-    // Fallback: select the preview and copy it
-    const r = document.createRange(); r.selectNodeContents($('preview'));
+    // Fallback: copy from a plain, unstyled holder so the preview's frame isn't included
+    const holder = document.createElement('div');
+    holder.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;';
+    holder.innerHTML = html;
+    document.body.appendChild(holder);
+    const r = document.createRange(); r.selectNodeContents(holder);
     const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
     document.execCommand('copy'); sel.removeAllRanges();
+    holder.remove();
   }
   $('copied').style.display = 'inline';
   setTimeout(() => $('copied').style.display = 'none', 2500);
