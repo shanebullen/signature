@@ -61,6 +61,8 @@
       <div id="preview"></div>
       <button id="copy">Copy My Signature &rsaquo;</button><span id="copied">Copied!</span>
       <p class="note">Always use this button. Don't highlight the preview by hand, or the gray frame gets copied too.</p>
+      <p class="note" style="margin-top:14px"><b style="color:var(--navy)">Using Apple Mail?</b> Use this instead:
+        <a href="#" id="applemail" style="color:var(--mid);font-weight:700">open my signature on its own page &rsaquo;</a></p>
     </div>
     <div class="card" style="margin-top:24px">
       <h2>Add it to Gmail</h2>
@@ -73,6 +75,15 @@
         <li>Scroll to the bottom and click <b>Save Changes</b>.</li>
       </ol>
       <p class="note">On a phone? Do this on a computer. The Gmail app has a separate, text-only mobile signature.</p>
+      <h2 style="margin-top:22px">Add it to Apple Mail (Mac)</h2>
+      <ol>
+        <li>Click <b>open my signature on its own page</b> (under the yellow button). Your signature opens in a new tab with nothing else on the page.</li>
+        <li>On that page, press <b>Cmd+A</b> and then <b>Cmd+C</b>.</li>
+        <li>In Mail, go to <b>Mail → Settings → Signatures</b>. Click your camp account (it may say <b>Google</b>), then <b>+</b>. Name it "Walden."</li>
+        <li>Uncheck <b>Always match my default message font</b>.</li>
+        <li>Click in the right-hand box, press <b>Cmd+A</b>, <b>Delete</b>, then <b>Cmd+V</b>.</li>
+        <li>Pick it in the <b>Choose Signature</b> menu at the bottom and close the window.</li>
+      </ol>
     </div>
   </section>
 </main>
@@ -178,6 +189,14 @@ $('copy').addEventListener('click', async () => {
   }
   $('copied').style.display = 'inline';
   setTimeout(() => $('copied').style.display = 'none', 2500);
+});
+
+$('applemail').addEventListener('click', e => {
+  e.preventDefault();
+  const page = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>My Camp Walden signature</title></head>'
+    + '<body style="margin:20px;background:#fff;">' + build() + '</body></html>';
+  const url = URL.createObjectURL(new Blob([page], {type:'text/html'}));
+  window.open(url, '_blank');
 });
 
 render();
